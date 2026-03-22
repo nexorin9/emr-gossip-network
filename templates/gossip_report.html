@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>病历八卦报告</title>
+    <style>
+        :root {
+            --bg-page: #f0f2f5;
+            --bg-card: #ffffff;
+            --text-primary: #1c1e21;
+            --text-secondary: #65676b;
+            --accent-primary: #7c3aed;
+            --accent-primary-light: #a78bfa;
+            --accent-critical: #ef4444;
+            --accent-critical-bg: #fef2f2;
+            --accent-warning: #f59e0b;
+            --accent-warning-bg: #fffbeb;
+            --accent-info: #3b82f6;
+            --accent-info-bg: #eff6ff;
+            --accent-success: #22c55e;
+            --accent-success-bg: #f0fdf4;
+            --border-color: #e4e6eb;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+            --radius: 16px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .page-header {
+            background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 50%, #c4b5fd 100%);
+            color: white;
+            padding: 32px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .page-header .header-content { position: relative; z-index: 1; }
+
+        .page-header h1 {
+            font-size: 2em;
+            font-weight: 800;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .page-header .subtitle {
+            font-size: 0.95em;
+            opacity: 0.9;
+        }
+
+        .page-header .timestamp {
+            font-size: 0.8em;
+            opacity: 0.75;
+            margin-top: 8px;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-pill {
+            background: var(--bg-card);
+            border-radius: 50px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: var(--shadow);
+            font-size: 0.9em;
+        }
+
+        .stat-pill .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .stat-pill.critical { border-left: 3px solid var(--accent-critical); }
+        .stat-pill.critical .dot { background: var(--accent-critical); }
+        .stat-pill.warning { border-left: 3px solid var(--accent-warning); }
+        .stat-pill.warning .dot { background: var(--accent-warning); }
+        .stat-pill.info { border-left: 3px solid var(--accent-info); }
+        .stat-pill.info .dot { background: var(--accent-info); }
+        .stat-pill.total { border-left: 3px solid var(--accent-primary); }
+        .stat-pill.total .dot { background: var(--accent-primary); }
+
+        /* ===== BUBBLE CHAT STYLES ===== */
+        .chat-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .chat-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95em;
+            line-height: 1.5;
+            position: relative;
+            word-break: break-word;
+        }
+
+        .chat-bubble.bot {
+            align-self: flex-start;
+            background: var(--bg-card);
+            border-bottom-left-radius: 4px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-bubble.gossip {
+            align-self: flex-start;
+            background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+            color: white;
+            border-bottom-left-radius: 4px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .chat-bubble.user {
+            align-self: flex-end;
+            background: var(--accent-primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-bubble .bubble-header {
+            font-size: 0.75em;
+            opacity: 0.7;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .chat-bubble.gossip .bubble-header,
+        .chat-bubble.bot .bubble-header { justify-content: flex-start; }
+        .chat-bubble.user .bubble-header { justify-content: flex-end; }
+
+        .chat-bubble pre {
+            font-family: inherit;
+            white-space: pre-wrap;
+            margin: 0;
+        }
+
+        /* ===== PATIENT CARDS ===== */
+        .patient-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .patient-card-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: background 0.15s;
+            user-select: none;
+        }
+
+        .patient-card-header:hover { background: #fafafa; }
+
+        .patient-card-header .patient-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .patient-avatar {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1em;
+            flex-shrink: 0;
+        }
+
+        .patient-card-header .patient-name {
+            font-weight: 700;
+            font-size: 1.05em;
+        }
+
+        .patient-card-header .patient-meta {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+
+        .patient-card-header .toggle-arrow {
+            font-size: 1.2em;
+            transition: transform 0.25s;
+            color: var(--text-secondary);
+        }
+
+        .patient-card-header.open .toggle-arrow { transform: rotate(180deg); }
+
+        .patient-card-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease;
+        }
+
+        .patient-card-body.open { max-height: 2000px; }
+
+        .patient-card-body-inner {
+            padding: 0 20px 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 50px;
+            font-size: 0.72em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-critical { background: var(--accent-critical-bg); color: var(--accent-critical); }
+        .badge-warning { background: var(--accent-warning-bg); color: var(--accent-warning); }
+        .badge-info { background: var(--accent-info-bg); color: var(--accent-info); }
+        .badge-success { background: var(--accent-success-bg); color: var(--accent-success); }
+
+        /* ===== CONTRADICTION LIST ===== */
+        .contradiction-list { margin-top: 16px; }
+
+        .contradiction-item {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .contradiction-item-header {
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            background: #fafafa;
+            transition: background 0.15s;
+            user-select: none;
+        }
+
+        .contradiction-item-header:hover { background: #f0f0f0; }
+
+        .contradiction-item-header .type-icon {
+            font-size: 1.1em;
+            flex-shrink: 0;
+        }
+
+        .contradiction-item-header .type-title {
+            flex: 1;
+            font-size: 0.88em;
+            font-weight: 600;
+        }
+
+        .contradiction-item-header .chevron {
+            font-size: 0.8em;
+            transition: transform 0.2s;
+            color: var(--text-secondary);
+        }
+
+        .contradiction-item.open .contradiction-item-header .chevron { transform: rotate(180deg); }
+
+        .contradiction-item-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .contradiction-item.open .contradiction-item-body { max-height: 500px; }
+
+        .contradiction-item-body-inner {
+            padding: 12px 14px;
+            font-size: 0.88em;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 6px 12px;
+        }
+
+        .detail-key { font-weight: 600; color: var(--text-secondary); }
+        .detail-value { color: var(--text-primary); }
+
+        /* ===== TIMELINE ===== */
+        .timeline-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .timeline-section h3 {
+            font-size: 1em;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 28px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 9px; top: 4px; bottom: 4px;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent-primary), var(--accent-primary-light));
+            border-radius: 2px;
+        }
+
+        .timeline-event {
+            position: relative;
+            padding-bottom: 16px;
+        }
+
+        .timeline-event:last-child { padding-bottom: 0; }
+
+        .timeline-event::before {
+            content: '';
+            position: absolute;
+            left: -23px; top: 6px;
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px var(--accent-primary-light);
+        }
+
+        .timeline-event.critical::before { background: var(--accent-critical); box-shadow: 0 0 0 2px #fca5a5; }
+        .timeline-event.warning::before { background: var(--accent-warning); box-shadow: 0 0 0 2px #fcd34d; }
+
+        .timeline-event-time {
+            font-size: 0.78em;
+            color: var(--text-secondary);
+            margin-bottom: 2px;
+        }
+
+        .timeline-event-content {
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .timeline-event-detail {
+            font-size: 0.82em;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ===== SVG GRAPH ===== */
+        .graph-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .graph-section h3 {
+            font-size: 1em;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .graph-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #fafafa;
+            border-radius: var(--radius-sm);
+            padding: 10px;
+        }
+
+        .graph-container svg { display: block; margin: 0 auto; }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+        }
+
+        .empty-state .emoji { font-size: 3em; margin-bottom: 12px; }
+        .empty-state p { color: var(--text-secondary); font-size: 1em; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            .page-header h1 { font-size: 1.4em; }
+            .chat-bubble { max-width: 95%; }
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .patient-card-header { padding: 12px 14px; }
+            .patient-card-body-inner { padding: 0 14px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== PAGE HEADER ========== -->
+<div class="page-header">
+    <div class="header-content">
+        <h1 id="report-title">&#x1F4AC; 病历八卦报告</h1>
+        <div class="subtitle" id="report-subtitle">EMR Gossip Network</div>
+        <div class="timestamp" id="report-timestamp"></div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- ========== STATS BAR ========== -->
+    <div class="stats-bar" id="stats-bar">
+        <!-- Populated by JS -->
+    </div>
+
+    <!-- ========== GOSSIP SUMMARY CHAT ========== -->
+    <div class="chat-wrapper" id="gossip-chat">
+        <!-- Populated by JS -->
+    </div>
+
+    <!-- ========== PATIENT CARDS ========== -->
+    <div id="patient-cards">
+        <!-- Populated by JS -->
+    </div>
+
+    <!-- ========== TIMELINE SECTION ========== -->
+    <div class="timeline-section" id="timeline-section" style="display:none;">
+        <h3>&#x1F551; 时间线</h3>
+        <div class="timeline" id="timeline">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- ========== SVG GRAPH SECTION ========== -->
+    <div class="graph-section" id="graph-section" style="display:none;">
+        <h3>&#x1F517; 八卦关系图</h3>
+        <div class="graph-container">
+            <svg id="gossip-graph" width="800" height="400" viewBox="0 0 800 400">
+                <!-- Populated by JS -->
+            </svg>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ------------------------------------------------------------------
+// EMBEDDED REPORT DATA — replace this object with server-side render
+// ------------------------------------------------------------------
+window.__EMBEDDED_REPORT__ = undefined; // Set externally or leave undefined
+
+function getReport() {
+    if (window.__EMBEDDED_REPORT__) return window.__EMBEDDED_REPORT__;
+
+    // Demo data for standalone preview
+    return {
+        "patient_id": "P00001",
+        "gossip": "大事不好！P00001 的病历被我们发现了 2 个严重问题！还有其他 1 个需要注意的地方！",
+        "total_contradictions": 3,
+        "critical_count": 2,
+        "warning_count": 1,
+        "contradiction_types": {
+            "temporal": 1,
+            "department_conflict": 1,
+            "medication_duration": 1
+        },
+        "conversations": [
+            "&#x1F9D1; 听说了吗？\n   听说了吗？P00001 的病历简直离谱——药物在诊断之前出现\n\n&#x1F60A; 真的吗？太离谱了！\n   时间：2024-01-15 vs 2024-01-20，相差 -5 天\n\n得亏有人认真看病历！",
+            "&#x1F9D1; 听说了吗？\n   OMG！P00001 居然在同一时间同时出现在 '心内科' 和 '骨科'！\n\n&#x1F60A; 真的吗？太离谱了！\n   科室1：心内科 @ 2024-01-18 09:30，科室2：骨科 @ 2024-01-18 09:45，时间差：15 分钟\n\n这医院也太不专业了吧！",
+            "&#x1F9D1; 听说了吗？\n   爆料！P00001 出院后还在用住院药，出院后 7 天仍在使用阿司匹林\n\n&#x1F60A; 真的吗？太离谱了！\n   药物：阿司匹林，时间：2024-01-20，出院后 7 天仍在使用\n\n还好发现得早，不然麻烦大了"
+        ],
+        "contradictions": [
+            {
+                "type": "temporal",
+                "severity": "critical",
+                "description": "药物在诊断之前出现",
+                "medication_time": "2024-01-15",
+                "diagnosis_time": "2024-01-20",
+                "days_before": -5,
+                "medication": "阿司匹林",
+                "diagnosis": "高血压"
+            },
+            {
+                "type": "department_conflict",
+                "severity": "critical",
+                "description": "同一时间在两个不同科室",
+                "department_1": "心内科",
+                "department_2": "骨科",
+                "time_1": "2024-01-18 09:30",
+                "time_2": "2024-01-18 09:45",
+                "time_difference_minutes": 15
+            },
+            {
+                "type": "medication_duration",
+                "severity": "warning",
+                "description": "出院后仍在使用住院药物",
+                "medication": "阿司匹林",
+                "medication_time": "2024-01-20",
+                "days_after_discharge": 7
+            }
+        ],
+        "timestamp": new Date().toISOString()
+    };
+}
+
+// ------------------------------------------------------------------
+// RENDERING
+// ------------------------------------------------------------------
+const TYPE_LABELS = {
+    temporal: "时间矛盾",
+    department_conflict: "科室冲突",
+    medication_duration: "用药时长异常",
+    repeated_diagnosis: "重复诊断矛盾",
+    drug_contraindication: "药物禁忌",
+    allergy_conflict: "过敏冲突"
+};
+
+const TYPE_ICONS = {
+    temporal: "\u23F0",
+    department_conflict: "\uD83D\uDD0D",
+    medication_duration: "\uD83D\uDC8A",
+    repeated_diagnosis: "\u2696\uFE0F",
+    drug_contraindication: "\u26A0\uFE0F",
+    allergy_conflict: "\uD83E\uDD2B"
+};
+
+const SEVERITY_BADGE_CLASS = {
+    critical: "badge-critical",
+    warning: "badge-warning",
+    info: "badge-info"
+};
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function renderReport(report) {
+    // Header
+    document.getElementById("report-title").textContent = "\uD83D\uDCAC 病历八卦报告";
+    document.getElementById("report-subtitle").textContent = report.patient_id
+        ? `患者: ${report.patient_id}`
+        : "EMR Gossip Network";
+    document.getElementById("report-timestamp").textContent = report.timestamp
+        ? `\uD83D\uDCC5 ${report.timestamp}`
+        : "";
+
+    // Stats bar
+    renderStatsBar(report);
+
+    // Gossip chat
+    renderGossipChat(report);
+
+    // Patient cards (for patient reports)
+    if (report.patient_id) {
+        renderPatientCard(report);
+    }
+
+    // Timeline (for patient reports with contradictions)
+    if (report.patient_id && report.contradictions && report.contradictions.length > 0) {
+        renderTimeline(report);
+    }
+
+    // SVG Graph
+    renderGraph(report);
+}
+
+function renderStatsBar(report) {
+    const bar = document.getElementById("stats-bar");
+    const total = report.total_contradictions || 0;
+    const critical = report.critical_count || 0;
+    const warning = report.warning_count || 0;
+    const info = (report.by_severity && report.by_severity.info) || (total - critical - warning);
+
+    bar.innerHTML = `
+        <div class="stat-pill total">
+            <span class="dot"></span>
+            <span><strong>${total}</strong> 条矛盾</span>
+        </div>
+        <div class="stat-pill critical">
+            <span class="dot"></span>
+            <span><strong>${critical}</strong> 严重</span>
+        </div>
+        <div class="stat-pill warning">
+            <span class="dot"></span>
+            <span><strong>${warning}</strong> 警告</span>
+        </div>
+        <div class="stat-pill info">
+            <span class="dot"></span>
+            <span><strong>${info}</strong> 信息</span>
+        </div>
+    `;
+}
+
+function renderGossipChat(report) {
+    const chat = document.getElementById("gossip-chat");
+    const lines = (report.gossip || "").split("\n");
+    const firstLine = lines[0];
+    const rest = lines.slice(1).join("\n");
+
+    chat.innerHTML = `
+        <div class="chat-bubble gossip">
+            <div class="bubble-header">\uD83D\uDCE2 八卦速报</div>
+            <pre>${escapeHtml(firstLine)}</pre>
+        </div>
+        <div class="chat-bubble bot">
+            <div class="bubble-header">\uD83E\uDD14 情报补充</div>
+            <pre>${escapeHtml(rest)}</pre>
+        </div>
+    `;
+
+    // Add conversation bubbles
+    if (report.conversations && report.conversations.length > 0) {
+        const convHtml = report.conversations.slice(0, 3).map((conv, i) => {
+            const lines = conv.split("\n");
+            const userLine = lines[0] || "";
+            const botLine = lines[2] || "";
+            const reaction = lines[4] || "";
+            return `
+                <div class="chat-bubble user" style="max-width:90%;">
+                    <div class="bubble-header">\uD83D\uDC64 患者相关</div>
+                    <pre>${escapeHtml(userLine)}</pre>
+                </div>
+                <div class="chat-bubble bot">
+                    <div class="bubble-header">\uD83D\uDCAC 八卦详情</div>
+                    <pre>${escapeHtml(botLine)}</pre>
+                </div>
+                ${reaction ? `<div class="chat-bubble gossip"><pre>${escapeHtml(reaction)}</pre></div>` : ""}
+            `;
+        }).join("");
+        chat.innerHTML += convHtml;
+    }
+}
+
+function renderPatientCard(report) {
+    const container = document.getElementById("patient-cards");
+    const avatarLetter = (report.patient_id || "P").charAt(0).toUpperCase();
+
+    let contradictionsHtml = "";
+    if (report.contradictions && report.contradictions.length > 0) {
+        contradictionsHtml = report.contradictions.map((c, i) => {
+            const sevClass = SEVERITY_BADGE_CLASS[c.severity] || "badge-info";
+            const typeLabel = TYPE_LABELS[c.type] || c.type || "未知类型";
+            const icon = TYPE_ICONS[c.type] || "\u2753";
+
+            const details = Object.entries(c)
+                .filter(([k, v]) => v && !["type", "severity", "description", "patient_id"].includes(k))
+                .map(([k, v]) => `<div class="detail-grid"><span class="detail-key">${escapeHtml(k)}:</span><span class="detail-value">${escapeHtml(String(v))}</span></div>`)
+                .join("");
+
+            return `
+                <div class="contradiction-item" id="contr-${i}">
+                    <div class="contradiction-item-header" onclick="toggleContradiction(${i})">
+                        <span class="type-icon">${icon}</span>
+                        <span class="type-title">
+                            <span class="badge ${sevClass}">${escapeHtml(c.severity)}</span>
+                            ${escapeHtml(typeLabel)}
+                        </span>
+                        <span class="chevron">\u25BC</span>
+                    </div>
+                    <div class="contradiction-item-body" id="contr-body-${i}">
+                        <div class="contradiction-item-body-inner">
+                            ${details || `<span class="detail-value">${escapeHtml(c.description || "")}</span>`}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    } else {
+        contradictionsHtml = `<div class="empty-state"><div class="emoji">\u2705</div><p>\u597D\u5949\uFF01\u672A\u53D1\u73B0\u4EFB\u4F55\u77DB\u76FE\uFF01</p></div>`;
+    }
+
+    container.innerHTML = `
+        <div class="patient-card open" id="patient-card">
+            <div class="patient-card-header" onclick="togglePatientCard()">
+                <div class="patient-info">
+                    <div class="patient-avatar">${escapeHtml(avatarLetter)}</div>
+                    <div>
+                        <div class="patient-name">${escapeHtml(report.patient_id || "Unknown")}</div>
+                        <div class="patient-meta">${report.total_contradictions || 0} 条矛盾 | ${report.critical_count || 0} 严重</div>
+                    </div>
+                </div>
+                <span class="toggle-arrow">\u25BC</span>
+            </div>
+            <div class="patient-card-body open" id="patient-card-body">
+                <div class="patient-card-body-inner">
+                    <div class="contradiction-list">
+                        ${contradictionsHtml}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderTimeline(report) {
+    const section = document.getElementById("timeline-section");
+    const timeline = document.getElementById("timeline");
+
+    if (!report.contradictions || report.contradictions.length === 0) {
+        section.style.display = "none";
+        return;
+    }
+
+    // Sort by time fields if available
+    const events = report.contradictions
+        .map(c => {
+            const time = c.time_1 || c.time_2 || c.medication_time || c.diagnosis_time || c.date || c.timestamp || "";
+            return { time, content: c.description || TYPE_LABELS[c.type] || "", severity: c.severity || "info" };
+        })
+        .filter(e => e.time);
+
+    if (events.length === 0) {
+        section.style.display = "none";
+        return;
+    }
+
+    events.sort((a, b) => (a.time > b.time ? 1 : -1));
+
+    timeline.innerHTML = events.map(e => `
+        <div class="timeline-event ${e.severity}">
+            <div class="timeline-event-time">${escapeHtml(e.time)}</div>
+            <div class="timeline-event-content">${escapeHtml(e.content)}</div>
+        </div>
+    `).join("");
+
+    section.style.display = "block";
+}
+
+function renderGraph(report) {
+    const section = document.getElementById("graph-section");
+    const svg = document.getElementById("gossip-graph");
+
+    const contradictions = report.contradictions || [];
+    if (contradictions.length === 0) {
+        section.style.display = "none";
+        return;
+    }
+
+    const nodes = [];
+    const edges = [];
+    const centerX = 400, centerY = 200, radius = 160;
+
+    // Center node: patient
+    nodes.push({ id: "patient", label: report.patient_id || "患者", x: centerX, y: centerY, type: "patient" });
+
+    // Add related nodes around center
+    contradictions.forEach((c, i) => {
+        const angle = (2 * Math.PI * i / contradictions.length) - Math.PI / 2;
+        const nx = centerX + radius * Math.cos(angle);
+        const ny = centerY + radius * Math.sin(angle);
+        const nodeId = `node_${i}`;
+
+        nodes.push({
+            id: nodeId,
+            label: TYPE_LABELS[c.type] || c.type || `矛盾${i + 1}`,
+            x: nx,
+            y: ny,
+            type: c.severity || "info"
+        });
+
+        edges.push({ from: "patient", to: nodeId, severity: c.severity || "info" });
+    });
+
+    const COLORS = {
+        patient: "#7c3aed",
+        critical: "#ef4444",
+        warning: "#f59e0b",
+        info: "#3b82f6"
+    };
+
+    let svgContent = "";
+
+    // Edges
+    edges.forEach(e => {
+        const fromNode = nodes.find(n => n.id === e.from);
+        const toNode = nodes.find(n => n.id === e.to);
+        const color = COLORS[e.severity] || COLORS.info;
+        svgContent += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${color}" stroke-width="2" stroke-opacity="0.5" />`;
+    });
+
+    // Nodes
+    nodes.forEach(n => {
+        const color = COLORS[n.type] || COLORS.info;
+        const r = n.type === "patient" ? 28 : 20;
+
+        svgContent += `<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${color}" opacity="0.9" />`;
+        svgContent += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="600" font-family="sans-serif">${escapeHtml(n.label.substring(0, 4))}</text>`;
+    });
+
+    svg.innerHTML = svgContent;
+    section.style.display = "block";
+}
+
+// ------------------------------------------------------------------
+// INTERACTIONS
+// ------------------------------------------------------------------
+function togglePatientCard() {
+    const header = document.querySelector(".patient-card-header");
+    const body = document.getElementById("patient-card-body");
+    header.classList.toggle("open");
+    body.classList.toggle("open");
+}
+
+function toggleContradiction(idx) {
+    const item = document.getElementById(`contr-${idx}`);
+    const body = document.getElementById(`contr-body-${idx}`);
+    if (!item || !body) return;
+    item.classList.toggle("open");
+    body.classList.toggle("open");
+}
+
+// ------------------------------------------------------------------
+// BOOT
+// ------------------------------------------------------------------
+document.addEventListener("DOMContentLoaded", function () {
+    try {
+        const report = getReport();
+        renderReport(report);
+    } catch (e) {
+        console.error("Failed to render report:", e);
+    }
+});
+</script>
+
+</body>
+</html>

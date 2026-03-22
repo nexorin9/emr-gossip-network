@@ -1,0 +1,117 @@
+# EMR Gossip Network - 示例配置文件
+# 本配置文件用于演示系统的各项配置选项
+
+# 数据源配置
+data_sources:
+  # CSV数据目录
+  csv_directory: "data"
+  # JSON数据目录
+  json_directory: "data"
+  # 是否递归加载子目录
+  recursive: false
+  # 支持的文件格式
+  supported_formats:
+    - csv
+    - json
+
+# 检测规则配置
+detection:
+  # 时间矛盾检测
+  temporal:
+    enabled: true
+    # 药物在诊断前的时间阈值（天）
+    medication_before_diagnosis_days: 7
+    # 出院后药物异常阈值（天）
+    post_discharge_medication_days: 1
+
+  # 科室冲突检测
+  department_conflict:
+    enabled: true
+    # 同一患者同一天最多科室数
+    max_departments_per_day: 2
+
+  # 药物相关检测
+  medication:
+    enabled: true
+    # 是否检测药物相互作用
+    check_drug_interactions: true
+    # 是否检测过敏冲突
+    check_allergy_conflicts: true
+    # 是否检测剂量累积
+    check_dosage_accumulation: true
+    # 药物相互作用知识库路径
+    drug_interactions_db: "data/drug_interactions.json"
+
+  # LLM语义矛盾检测
+  semantic:
+    enabled: true
+    # 是否启用降级（LLM不可用时使用规则）
+    fallback_to_rules: true
+    # 最大并发调用数
+    max_concurrent_calls: 5
+
+# 八卦报告配置
+gossip:
+  # 八卦语气等级: light（轻度八卦）/ medium（重度八卦）/ serious（正经分析）
+  tone: "medium"
+  # 是否包含患者画像
+  include_patient_profile: true
+  # 是否包含时间线
+  include_timeline: true
+  # 最大报告患者数（0=不限）
+  max_patients_in_global_report: 50
+
+# LLM配置
+llm:
+  # 提供商: openai / anthropic / local / none
+  provider: "openai"
+  # 模型名称
+  model: "gpt-4"
+  # API基础URL（用于本地模型）
+  base_url: "http://localhost:11434/v1"
+  # API密钥（建议使用环境变量 OPENAI_API_KEY）
+  api_key: "${OPENAI_API_KEY}"
+  # 最大重试次数
+  max_retries: 3
+  # 请求超时（秒）
+  timeout: 60
+  # 温度参数
+  temperature: 0.3
+
+# 输出配置
+output:
+  # 默认输出格式: json / markdown / html / console
+  default_format: "console"
+  # 默认输出目录
+  output_directory: "output"
+  # 是否自动创建输出目录
+  auto_create_dir: true
+  # HTML报告模板路径
+  html_template: "templates/gossip_report.html"
+
+# 图可视化配置
+visualization:
+  # 是否导出GEXF格式（供Gephi使用）
+  export_gexf: false
+  # 节点大小映射字段
+  node_size_field: "contradiction_count"
+  # 边的权重字段
+  edge_weight_field: "relationship_strength"
+
+# 日志配置
+logging:
+  # 日志级别: DEBUG / INFO / WARNING / ERROR
+  level: "INFO"
+  # 日志文件路径（留空则输出到控制台）
+  log_file: ""
+  # 是否显示进度条
+  show_progress: true
+
+# 性能配置
+performance:
+  # 数据加载批大小
+  batch_size: 1000
+  # 图构建是否使用多线程
+  multi_thread: true
+  # 最大内存使用（MB）
+  max_memory_mb: 2048

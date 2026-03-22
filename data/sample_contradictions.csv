@@ -1,0 +1,16 @@
+patient_id,record1_timestamp,record1_department,record1_type,record1_content,record2_timestamp,record2_department,record2_type,record2_content,contradiction_type,severity,description
+P001,2025-01-18 14:20,消化内科,diagnosis,急性胃炎,2025-01-16 10:00,心内科,medication,阿司匹林肠溶片100mg+硫酸氢氯吡格雷75mg,medication_diagnosis_conflict,critical,P001患者已知阿司匹林过敏，但1月16日心内科仍开具阿司匹林；且1月18日消化内科诊断急性胃炎，阿司匹林会加重胃粘膜损伤
+P003,2025-01-08 16:00,骨科,procedure,左侧股骨颈骨折,2025-01-05 10:00,神经内科,diagnosis,急性脑梗死（左侧基底节区）,temporal_contradiction,critical,骨折发生于脑梗死后3天，但脑梗死患者活动受限，骨折原因存疑（自发性骨折还是跌倒？）
+P003,2025-01-20 14:00,骨科,treatment,利伐沙班片10mg抗凝,2025-01-12 09:00,神经内科,medication,阿司匹林+氯吡格雷双抗,medication_conflict,critical,骨科开具利伐沙班抗凝，但神经内科同时使用双联抗血小板，联用增加出血风险
+P004,2025-02-20 22:00,急诊,allergy,莫西沙星过敏,2025-02-20 08:30,呼吸内科,medication,盐酸莫西沙星注射液400mg,allergy_medication_conflict,critical,急诊记录患者莫西沙星过敏，但当天呼吸内科8:30已开具莫西沙星，用药在过敏记录之前，属于信息不同步
+P006,2025-01-12 15:00,心内科,treatment,华法林换低分子肝素（妊娠20周）,2025-01-10 09:00,妇产科,treatment,地屈孕酮+硫酸镁,prescription_continuity,critical,妊娠合并心脏病，心内科要求华法林换LMWH，但妇产科仍按原方案，存在抗凝方案不统一
+P006,2025-01-28 03:00,ICU,diagnosis,急性左心衰,2025-01-12 15:00,心内科,diagnosis,妊娠合并风湿性心脏病,department_cross,warning,凌晨突发急性左心衰，说明此前心功能评估不足，未及时收治心内科
+P007,2025-02-07 22:00,急诊,procedure,左肾绞痛-解痉止痛,2025-02-05 08:30,泌尿外科,procedure,体外冲击波碎石ESWL,medical_record_gap,info,碎石术后2天出现肾绞痛急诊，但此前门诊病历未记录术后复查安排
+P008,2025-02-05 11:00,肝病科,diagnosis,药物性肝损害（化疗相关）,2025-01-20 09:00,血液科,treatment,VDCLP化疗方案,diagnosis_treatment_temporal,critical,化疗后15天出现肝损害，但化疗前未充分评估肝功能基线，且化疗期间未监测肝功能
+P008,2025-01-25 18:00,ICU,diagnosis,粒缺伴发热,2025-01-20 09:00,血液科,treatment,VDCLP化疗,treatment_complication,critical,化疗后第5天即出现粒缺发热，化疗强度与患者耐受性评估不足
+P009,2025-03-12 10:00,肾内科,diagnosis,高血压肾损害？,2025-03-05 08:00,老年病科,diagnosis,高血压病3级（极高危）,diagnosis_contradiction,info,肾内科怀疑高血压肾损害，但老年病科诊断仅为高血压3级，两科对疾病进展评估不一致
+P009,2025-03-20 09:00,老年病科,diagnosis,慢性肾功能不全CKD3期,2025-03-12 10:00,肾内科,diagnosis,高血压肾损害？,diagnosis_delay,info,CKD3期诊断延迟，若早期持续高血压控制不良可导致肾损害，但此前未充分干预
+P010,2025-02-01 09:00,血液科,diagnosis,自身免疫性溶血性贫血（AIHA）,2025-01-15 09:00,风湿免疫科,diagnosis,系统性红斑狼疮（SLE，狼疮性肾炎IV型）,diagnosis_expansion,warning,SLE患者新发AIHA，提示SLE疾病进展或转化，但血液科和风湿免疫科未充分沟通
+P010,2025-02-10 14:00,骨科,diagnosis,股骨头坏死（左）,2025-01-15 09:00,风湿免疫科,treatment,泼尼松片30mg,medication_side_effect,warning,长期使用激素可导致股骨头坏死，但风湿科在骨科发现前未监测及预防
+P002,2025-02-10 11:00,肾内科,medication,二甲双胍继续使用,2025-03-01 09:00,内分泌科,medication,二甲双胍+贝那普利,medication_accumulation,info,二甲双胍在eGFR<60时需调整剂量，肾内科已记录eGFR 58但仍继续使用原剂量
+P005,2025-04-01 08:00,呼吸内科,diagnosis,化疗后肺部感染,2025-03-20 09:00,肿瘤科,treatment,培美曲塞+顺铂+信迪利单抗,immunotherapy_infektion,warning,使用PD-1抑制剂后免疫相关肺炎不能排除，且广谱抗感染时机与免疫治疗冲突
